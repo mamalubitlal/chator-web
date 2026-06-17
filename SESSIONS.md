@@ -707,3 +707,41 @@
 **Bugs hit during the phase:** none.
 
 **Status:** Phase 12 done. Build green.
+
+## 2026-06-18 — Register screen + CI setup
+
+**Goal:** Add mobile-like Register screen; move builds to GitHub Actions to spare local PC from OOM.
+
+**Context:** Local machine has 8GB RAM — Kotlin/Wasm compilation OOMs (daemon killed). Gradle 9.2.1, JDK 21, Kotlin 2.1.0, Compose 1.7.3.
+
+**Approach:**
+
+1. **RegisterScreen** — created `RegisterScreen.kt` (commonMain), modeled after Android's `RegisterFlowNode`. Text fields for full name/username/password, server picker, submit button, loading/error states.
+2. **Render crash debug** — RegisterScreen and HomeScreen both crashed at render time with opaque error. Root cause: `MatrixApi.login()` was being called with `Map<String, String>` body but XHR's `Content-Type` header came *after* `send(body)`, so server got `0` body length. Fixed by moving `setRequestHeader` before `send()`. Applied to all XHR methods.
+3. **Build OOM** — daemon initially used default heap (~2GB), OOM. Set `-Xmx768m`, squeezed through compilation but stalled at 81% (Kotlin/Wasm compiler phase). Local build impossible without more RAM.
+4. **GitHub Actions** — created `.github/workflows/deploy.yml` using `actions/setup-java`, `gradle/actions/setup-gradle`, `actions/upload-pages-artifact` + `actions/deploy-pages`. Build on `main` push with `GRADLE_OPTS=-Xmx4g`.
+5. **Pushed to GitHub** — repo `mamalubitlal/chator-web` at `https://github.com/mamalubitlal/chator-web`. Cleaned up `.gitignore` (was blocking source PNGs), removed machine-specific JDK path from `gradle.properties`, bumped JVM heap to 3g locally.
+
+**Files created/modified:**
+- `src/commonMain/kotlin/com/chtor/app/screen/RegisterScreen.kt` — new
+- `src/commonMain/kotlin/com/chtor/app/App.kt` — added `Screen.Register` route
+- `src/commonMain/kotlin/com/chtor/app/model/Models.kt` — added `Screen.Register`
+- `src/commonMain/kotlin/com/chtor/app/matrix/MatrixApi.kt` — `register()` method
+- `src/wasmJsMain/kotlin/com/chtor/app/matrix/MatrixClient.kt` — XHR header order fix
+- `C:/chtor/compose-web/.github/workflows/deploy.yml` — new (GitHub Pages deploy)
+- `C:/chtor/compose-web/.gitignore` — fixed `*.png` blocking source assets
+- `C:/chtor/compose-web/gradle.properties` — bumped heap, removed JDK path
+
+**Key decisions:**
+- **GitHub Actions over local build** — 7GB CI runner avoids OOM. Local dev only for editing.
+- **`actions/upload-pages-artifact` + `actions/deploy-pages`** — official GitHub Pages deployment, zero third-party actions.
+- **Env vars for CI JDK** — workflow sets `ORG_GRADLE_PROJECT_org_gradle_java_home=""` to override the removed local JDK path.
+- **XHR `setRequestHeader` before `send()`** — fundamental HTTP API usage bug that caused transparent send failures on all POST/PUT requests.
+
+**Status:** Code ready. Build not verified locally (OOM) — first CI run will validate.
+
+**Next steps (on CI):**
+- Push to `main` triggers first workflow run → verify build succeeds
+- Once deployed to Pages, open `https://mamalubitlal.github.io/chator-web/` and verify login flow
+- Configure custom domain `chator.crabdance.com` if needed
+- Delete `LoginDialog.kt` (unused)
