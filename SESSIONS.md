@@ -766,4 +766,8 @@
 - `.gitignore` — unblock source PNGs
 - `gradle.properties` — removed JDK home line
 
-**Status:** CI re-run triggered (queued). Awaiting completion. Deploy should succeed now that Pages is enabled at `https://github.com/mamalubitlal/chator-web/settings/pages`.
+**Status:** CI run #7 (push `dd3c96f`) — FULL SUCCESS in 5m57s. All steps passed: build, prepare, upload, deploy. App live at `https://mamalubitlal.github.io/chator-web/`.
+
+**Bug hit:**
+- Run #6 re-run: shell `set -e` (`bash -e`) killed the Prepare step when `[ -d "$DST/composeResources" ]` returned false (directory doesn't exist in wasmJs production build). Exit code 1 from `[` propagated through `&&` with `-e`.
+- **Fix:** Changed `[ -d ... ] && echo ...` to `if [ -d ... ]; then echo ...; fi` — `if` catches the exit code gracefully.

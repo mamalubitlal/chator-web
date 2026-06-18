@@ -59,7 +59,7 @@ jobs:
           fi
 
           # Copy PWA resources from source
-          for f in index.html manifest.json sw.js; do
+          for f in index.html manifest.json sw.js chator.svg; do
             if [ ! -f "$DST/$f" ]; then
               cp "src/wasmJsMain/resources/$f" "$DST/$f"
               echo "Copied $f from source"
@@ -72,10 +72,14 @@ jobs:
             echo "Copied icons/"
           fi
 
-          # Copy compose resources (drawables) if they exist in webpack output
-          if [ -d "$SRC/composeResources" ]; then
-            cp -r "$SRC/composeResources" "$DST/composeResources"
-            echo "Copied composeResources/"
+          # Copy compose resources (drawables) — not in webpack output for wasmJs, but in processedResources
+          COMPOSE_RES="build/processedResources/wasmJs/main/composeResources"
+          if [ -d "$COMPOSE_RES" ]; then
+            mkdir -p "$DST/composeResources"
+            cp -r "$COMPOSE_RES"/* "$DST/composeResources/"
+            echo "Copied composeResources/ from processedResources"
+          else
+            echo "WARNING: composeResources not found at $COMPOSE_RES"
           fi
 
           echo "=== Final artifact contents ==="
