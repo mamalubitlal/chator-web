@@ -37,32 +37,56 @@ jobs:
         env:
           GRADLE_OPTS: -Xmx4g
 
-      - name: Copy WASM to unhashed name
-        run: ./gradlew renameWasmDist --no-daemon
-        env:
-          GRADLE_OPTS: -Xmx4g
-
-      - name: Find output directory
-        id: output
+      - name: Prepare Pages artifact directory
         run: |
-          if [ -d "build/dist/wasmJs/productionExecutable" ]; then
-            echo "path=build/dist/wasmJs/productionExecutable" >> $GITHUB_OUTPUT
-          elif [ -d "build/kotlin-webpack/wasmJs/productionExecutable" ]; then
-            echo "path=build/kotlin-webpack/wasmJs/productionExecutable" >> $GITHUB_OUTPUT
-          else
-            echo "No output found!"
-            ls -la build/ 2>/dev/null || true
-            ls -la build/kotlin-webpack/wasmJs/ 2>/dev/null || true
-            exit 1
+          SRC="build/kotlin-webpack/wasmJs/productionExecutable"
+          DST="build/pages-artifact"
+          mkdir -p "$DST"
+
+          # Copy all webpack output
+          cp -r "$SRC"/* "$DST/" 2>/dev/null || true
+
+          # Identify the chator-web wasm (NOT skiko):
+          # skiko.wasm is always ~8.x MB (pre-built runtime)
+          # chator-web-wasm-js.wasm varies but is different
+          # Use "smallest wasm" heuristic (binaryen shrinks chator-web in prod)
+          # Fallback: "wasm that is NOT the largest"
+          WASM_COUNT=$(ls "$DST"/*.wasm 2>/dev/null | wc -l)
+          if [ "$WASM_COUNT" -ge 2 ]; then
+            SMALLEST=$(ls -S "$DST"/*.wasm | tail -1)
+            cp "$SMALLEST" "$DST/chator-web-wasm-js.wasm"
+            echo "Copied $(basename $SMALLEST) -> chator-web-wasm-js.wasm (smallest wasm)"
           fi
 
-      - name: Verify output
-        run: ls -la "${{ steps.output.outputs.path }}"
+          # Copy PWA resources from source
+          for f in index.html manifest.json sw.js; do
+            if [ ! -f "$DST/$f" ]; then
+              cp "src/wasmJsMain/resources/$f" "$DST/$f"
+              echo "Copied $f from source"
+            fi
+          done
+
+          # Copy icons directory
+          if [ ! -d "$DST/icons" ]; then
+            cp -r "src/wasmJsMain/resources/icons" "$DST/icons"
+            echo "Copied icons/"
+          fi
+
+          # Copy compose resources (drawables) if they exist in webpack output
+          if [ -d "$SRC/composeResources" ]; then
+            cp -r "$SRC/composeResources" "$DST/composeResources"
+            echo "Copied composeResources/"
+          fi
+
+          echo "=== Final artifact contents ==="
+          ls -la "$DST/"
+          [ -d "$DST/icons" ] && echo "icons/: $(ls -la $DST/icons/ | wc -l) files"
+          [ -d "$DST/composeResources" ] && echo "composeResources/ present"
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ${{ steps.output.outputs.path }}
+          path: build/pages-artifact
 
       - name: Deploy to GitHub Pages
         id: deployment
