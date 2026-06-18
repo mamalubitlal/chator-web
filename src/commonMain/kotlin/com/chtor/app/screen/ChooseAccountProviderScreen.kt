@@ -41,25 +41,13 @@ data class AccountProvider(
     val title: String,
     val url: String,
     val subtitle: String? = null,
-    val isMatrixOrg: Boolean = false,
 )
 
 val DefaultAccountProviders = listOf(
     AccountProvider(
-        title = "matrix.org",
-        url = "https://matrix.org",
-        subtitle = "Открытая федеративная сеть",
-        isMatrixOrg = true
-    ),
-    AccountProvider(
         title = "chator.crabdance.com",
         url = "https://chator.crabdance.com",
         subtitle = "Чатор — наш собственный сервер"
-    ),
-    AccountProvider(
-        title = "envs.net",
-        url = "https://envs.net",
-        subtitle = "Лёгкий сервер для сообществ"
     ),
 )
 

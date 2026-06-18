@@ -26,10 +26,10 @@ private fun parseScreen(search: String): Screen {
         "choose"  -> Screen.ChooseServer
         "change"  -> Screen.ChangeServer("https://")
         "confirm" -> Screen.ConfirmServer(
-            AccountProvider("Matrix.org", "https://matrix.org")
+            AccountProvider("chator.crabdance.com", "https://chator.crabdance.com")
         )
-        "login"   -> Screen.Login("https://matrix.org")
-        "register" -> Screen.Register("https://matrix.org")
+        "login"   -> Screen.Login("https://chator.crabdance.com")
+        "register" -> Screen.Register("https://chator.crabdance.com")
         "home"    -> Screen.Home
         else      -> Screen.Onboarding
     }
