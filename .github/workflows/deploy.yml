@@ -80,8 +80,8 @@ jobs:
 
           echo "=== Final artifact contents ==="
           ls -la "$DST/"
-          [ -d "$DST/icons" ] && echo "icons/: $(ls -la $DST/icons/ | wc -l) files"
-          [ -d "$DST/composeResources" ] && echo "composeResources/ present"
+          if [ -d "$DST/icons" ]; then echo "icons/: $(ls -la $DST/icons/ | wc -l) files"; fi
+          if [ -d "$DST/composeResources" ]; then echo "composeResources/ present"; fi
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

@@ -745,3 +745,25 @@
 - Once deployed to Pages, open `https://mamalubitlal.github.io/chator-web/` and verify login flow
 - Configure custom domain `chator.crabdance.com` if needed
 - Delete `LoginDialog.kt` (unused)
+
+## 2026-06-18 — CI tweaks for wasm target + GitHub Pages deploy fix
+
+**Goal:** Get the workflow deploying successfully — wasm target doesn't exist; Pages wasn't enabled.
+
+**Context:** Repo `mamalubitlal/chator-web`. CI run #5 failed on `wasmJsBrowserProductionExecutableDistribution` (not in Kotlin 2.1.0/wasmJs). Run #6 build passed but deploy got 404 (Pages not enabled). User has now enabled Pages.
+
+**Approach:**
+1. Fixed workflow: `*-ExecutableDistribution` tasks don't exist for wasmJs in Kotlin 2.1.0 — use `wasmJsBrowserProductionWebpack` instead (outputs to `build/kotlin-webpack/wasmJs/productionExecutable/`)
+2. Fixed PWA resource copy: added shell step to copy `index.html`, `manifest.json`, `sw.js`, `icons/` from source into the artifact directory
+3. Wasm rename — prod mode binaryen shrinks chator-web wasm (~3.6MB) below skiko's ~8MB. Workflow uses "smallest wasm" heuristic to pick the right .wasm to rename to `chator-web-wasm-js.wasm`
+4. Fixed `.gitignore`: `*.png` pattern was blocking source drawable PNGs — added `!src/**/*.png` exception
+5. Removed machine-specific `org.gradle.java.home` from `gradle.properties`
+6. Set git executable bit on `gradlew`
+7. Triggered re-run of run #6 (commit `2187977`) now that Pages is enabled
+
+**Files modified:**
+- `.github/workflows/deploy.yml` — use `wasmJsBrowserProductionWebpack`, shell artifact prep, smallest-wasm rename
+- `.gitignore` — unblock source PNGs
+- `gradle.properties` — removed JDK home line
+
+**Status:** CI re-run triggered (queued). Awaiting completion. Deploy should succeed now that Pages is enabled at `https://github.com/mamalubitlal/chator-web/settings/pages`.
