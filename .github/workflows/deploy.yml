@@ -29,11 +29,13 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
       - name: Build production distribution
         run: ./gradlew wasmJsBrowserProductionExecutableDistribution --no-daemon
         env:
           GRADLE_OPTS: -Xmx4g
-          ORG_GRADLE_PROJECT_org_gradle_java_home: ""
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
