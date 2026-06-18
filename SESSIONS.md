@@ -771,3 +771,6 @@
 **Bug hit:**
 - Run #6 re-run: shell `set -e` (`bash -e`) killed the Prepare step when `[ -d "$DST/composeResources" ]` returned false (directory doesn't exist in wasmJs production build). Exit code 1 from `[` propagated through `&&` with `-e`.
 - **Fix:** Changed `[ -d ... ] && echo ...` to `if [ -d ... ]; then echo ...; fi` — `if` catches the exit code gracefully.
+- Run #7 (post `#` fix): build + deploy OK, but compose resources (`onboarding_logo.png`, `onboarding_bg.png`, `onboarding_bg_light.png`) not in Pages artifact. Webpack doesn't copy them — must copy from `build/processedResources/wasmJs/main/composeResources/`.
+- **Fix:** Changed compose resources copy source from `$SRC/composeResources` to `build/processedResources/wasmJs/main/composeResources`.
+- Also added missing `chator.svg` favicon (referenced in index.html but file didn't exist). Created a simple branded SVG.
