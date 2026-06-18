@@ -32,15 +32,37 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Build production distribution
-        run: ./gradlew wasmJsBrowserProductionExecutableDistribution --no-daemon
+      - name: Build production webpack bundle
+        run: ./gradlew wasmJsBrowserProductionWebpack --no-daemon
         env:
           GRADLE_OPTS: -Xmx4g
+
+      - name: Copy WASM to unhashed name
+        run: ./gradlew renameWasmDist --no-daemon
+        env:
+          GRADLE_OPTS: -Xmx4g
+
+      - name: Find output directory
+        id: output
+        run: |
+          if [ -d "build/dist/wasmJs/productionExecutable" ]; then
+            echo "path=build/dist/wasmJs/productionExecutable" >> $GITHUB_OUTPUT
+          elif [ -d "build/kotlin-webpack/wasmJs/productionExecutable" ]; then
+            echo "path=build/kotlin-webpack/wasmJs/productionExecutable" >> $GITHUB_OUTPUT
+          else
+            echo "No output found!"
+            ls -la build/ 2>/dev/null || true
+            ls -la build/kotlin-webpack/wasmJs/ 2>/dev/null || true
+            exit 1
+          fi
+
+      - name: Verify output
+        run: ls -la "${{ steps.output.outputs.path }}"
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: build/dist/wasmJs/productionExecutable
+          path: ${{ steps.output.outputs.path }}
 
       - name: Deploy to GitHub Pages
         id: deployment
