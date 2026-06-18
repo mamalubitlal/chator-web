@@ -774,3 +774,22 @@
 - Run #7 (post `#` fix): build + deploy OK, but compose resources (`onboarding_logo.png`, `onboarding_bg.png`, `onboarding_bg_light.png`) not in Pages artifact. Webpack doesn't copy them — must copy from `build/processedResources/wasmJs/main/composeResources/`.
 - **Fix:** Changed compose resources copy source from `$SRC/composeResources` to `build/processedResources/wasmJs/main/composeResources`.
 - Also added missing `chator.svg` favicon (referenced in index.html but file didn't exist). Created a simple branded SVG.
+
+## 2026-06-18 — Fix XHR bridge + restrict to chator.crabdance.com
+
+**Goal:** Fix the JS bridge's XHR function that broke all Matrix API calls, and make chator.crabdance.com the only homeserver option.
+
+**Root cause:** `index.html` inner `xhr()` had `new Promise(...)().then(...)` — the `()` after `new Promise(executor)` tried to call the Promise object as a function, throwing `TypeError: (intermediate value) is not a function` on every call. The XHR DID send (seen in Network tab) but the response was never captured — Kotlin always got the TypeError string instead.
+
+**Fix (index.html):** Removed the broken Promise wrapper. XHR is synchronous, so just call `x.open/send` directly, return `x.responseText` on 2xx, throw a string on error. The outer wrapper catches throws and prefixes `"__ERR__:"` for Kotlin to parse.
+
+**Provider change:** Removed `matrix.org` and `envs.net` from `DefaultAccountProviders`. Removed unused `isMatrixOrg` field from `AccountProvider` data class. Updated URL param dev shortcuts (`?screen=login|register|confirm`) to use `chator.crabdance.com`.
+
+**Files modified:**
+- `src/wasmJsMain/resources/index.html` — fixed xhr()
+- `src/commonMain/kotlin/.../ChooseAccountProviderScreen.kt` — removed other providers, removed isMatrixOrg
+- `src/wasmJsMain/kotlin/.../Main.kt` — dev shortcuts use chator.crabdance.com
+
+**CI:** Run #9 (XHR fix) + Run #10 (provider change) both queued/in-progress.
+
+**Status:** done — awaiting CI deploy verification
